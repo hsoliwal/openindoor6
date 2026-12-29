@@ -206,14 +206,8 @@ class LevelControl {
     }
 
     setLevel(level) {
-        // console.log('set level:', level)
         this._level_number = level;
-        if (this._level !== undefined) {
-            this._level.textContent = this._level_number;
-            // console.log('change level:', this._level_number);
-            // console.log('min_level:', Math.min.apply(null, arr));
-            // console.log('m_level:', Math.min.apply(null, arr));
-        }
+        this._syncLevelButtons();
     }
 
     getLevel() {
@@ -222,7 +216,28 @@ class LevelControl {
 
     setLevels(levels) {
         this._levels = levels;
+        this._syncLevelButtons();
     }
+
+    _syncLevelButtons() {
+        if (!this._level) return;
+        const index = this._levels.indexOf(this._level_number);
+        this._level.textContent = this._level_number;
+        this._up.disabled = index < 0 || index === this._levels.length - 1;
+        this._down.disabled = index <= 0;
+        this._up.style.opacity = this._up.disabled ? "0.1" : "1";
+        this._down.style.opacity = this._down.disabled ? "0.1" : "1";
+    }
+
+    _moveLevel(step) {
+        const index = this._levels.indexOf(this._level_number);
+        const next = index + step;
+        if (index < 0 || next < 0 || next >= this._levels.length) return;
+        this.change_level_action({ level: this._level_number }).before();
+        this.setLevel(this._levels[next]);
+        this.change_level_action({ level: this._level_number }).after();
+    }
+
     set_change_level_action(change_level_action) {
         this.change_level_action = change_level_action
     }
@@ -241,28 +256,22 @@ class LevelControl {
         this._map = map;
         let self = this;
 
-        var b = document.createElement('button');
-        b.setAttribute('content', 'test content');
-        b.setAttribute('class', 'btn');
-        b.textContent = 'test value';
-
         this._up = document.createElement("button");
         this._up.className = "maplibregl-ctrl-icon maplibregl-ctrl-up";
-        this._up.style.opacity = 1;
         this._up.type = "button";
-        this._up["aria-label"] = "Up";
+        this._up.setAttribute("aria-label", "Up");
 
         this._level = document.createElement("button");
         this._level.className = "maplibregl-ctrl-icon maplibregl-ctrl-level";
         this._level.type = "button";
-        this._level["aria-label"] = "Level";
+        this._level.setAttribute("aria-label", "Level");
         // this._level.style.fontSize = "36px";
         this._level.textContent = this._level_number;
 
         this._down = document.createElement("button");
         this._down.className = "maplibregl-ctrl-icon maplibregl-ctrl-down";
         this._down.type = "button";
-        this._down["aria-label"] = "Down";
+        this._down.setAttribute("aria-label", "Down");
 
         this._level.onclick = function() {
             // console.log('TODO: select indoor floor and deep inside')
@@ -270,71 +279,9 @@ class LevelControl {
 
         }
 
-        this._up.onclick = function() {
-            // console.log('self._levels:', self._levels)
-            // console.log('this._level_number:', self._level_number)
-
-            let index = self._levels.indexOf(self._level_number);
-
-            // if (index === self._levels.length - 1) {
-            //     // TODO: unactivate level up button
-            // } else {
-            //     // TODO: activate level up button
-            // }
-            if (!(index < self._levels.length - 1))
-                return
-            self.change_level_action({ level: self._level_number }).before();
-
-            self._level_number = self._levels[index + 1];
-            // console.log('index:', index)
-            self._level.textContent = self._level_number;
-            self.change_level_action({ level: self._level_number }).after();
-
-            if (index + 1 === self._levels.length - 1) {
-                // TODO: unactivate level down button
-                // console.log('down limit')
-                self._up.style.opacity = 0.1;
-            } else {
-                // TODO: activate level down button
-                // console.log('down')
-                self._down.style.opacity = 1;
-            }
-
-        };
-
-        this._down.onclick = function() {
-            let index = self._levels.indexOf(self._level_number);
-
-
-
-            if (!(index > 0))
-                return;
-
-            self.change_level_action({ level: self._level_number }).before()
-
-
-            self._level_number = self._levels[index - 1];
-            // console.log('self._levels:', self._levels)
-            // console.log('index:', index)
-            self._level.textContent = self._level_number;
-            self.change_level_action({ level: self._level_number }).after()
-
-            if (index - 1 === 0) {
-                // TODO: unactivate level down button
-                // console.log('down limit')
-                self._down.style.opacity = 0.1;
-            } else {
-                // TODO: activate level down button
-                // console.log('down')
-                self._up.style.opacity = 1;
-            }
-
-
-        };
-
-        // this._level.onclick = function() {
-        //     self.go_indoor_action
-        // }
+        this._up.onclick = () => this._moveLevel(1);
+        this._down.onclick = () => this._moveLevel(-1);
+        this._syncLevelButtons();
 
         this._container = document.createElement("div");
         this._container.className = "maplibregl-ctrl-group maplibregl-ctrl";
@@ -346,7 +293,13 @@ class LevelControl {
     }
 
     onRemove() {
-        this._container.parentNode.removeChild(this._container);
+        if (!this._container) return;
+        this._up.onclick = null;
+        this._level.onclick = null;
+        this._down.onclick = null;
+        this._container.remove();
+        this._container = undefined;
+        this._up = this._level = this._down = undefined;
         this._map = undefined;
     }
 }
@@ -886,11 +839,7 @@ class Controls {
                 feature.properties.min_level != null &&
                 parseInt(feature.properties.min_level) != self.levelControl._level_number) {
                 self.levelControl.change_level_action({ level: parseInt(feature.properties.min_level) }).after();
-                self.levelControl._level_number = parseInt(feature.properties.min_level);
-                // console.log('index:', index)
-                if (feature.properties._level != null) {
-                    self.levelControl._level.textContent = feature.properties.min_level;
-                }
+                self.levelControl.setLevel(parseInt(feature.properties.min_level));
             }
         })
 
