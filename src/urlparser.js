@@ -1,8 +1,21 @@
+// Preserve unwrapped longitudes. Reject incomplete numbers before MapLibre sees them.
+function parseBounds(value) {
+    if (!value) return undefined;
+    const parts = value.split(',');
+    if (parts.length !== 4) return undefined;
+    const decimal = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+    if (!parts.every(part => decimal.test(part.trim()))) return undefined;
+    const bounds = parts.map(Number);
+    if (!bounds.every(Number.isFinite)) return undefined;
+    const [west, south, east, north] = bounds;
+    if (Math.abs(south) > 90 || Math.abs(north) > 90) return undefined;
+    return [[west, south], [east, north]];
+}
+
 function urlparser(map, statemachine, options = {}) {
     // https://app-dev.openindoor.io/?source=josm
     let source = undefined;
     let layer = undefined;
-    let bbox = undefined;
     let building_id = undefined;
     let level = undefined;
     let feature_key = undefined;
@@ -18,15 +31,7 @@ function urlparser(map, statemachine, options = {}) {
 
     layer = urlParams.get('layer');
 
-    const bb = urlParams.get('bbox');
-    console.log('bb:', bb);
-    if (bb) {
-        let my_bbox = bb.split(',');
-        bbox = [
-            [parseFloat(my_bbox[0]), parseFloat(my_bbox[1])],
-            [parseFloat(my_bbox[2]), parseFloat(my_bbox[3])]
-        ];
-    }
+    const bbox = parseBounds(urlParams.get('bbox'));
 
     building_id = urlParams.get('buildingId');
 
