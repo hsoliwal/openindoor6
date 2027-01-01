@@ -106,3 +106,50 @@ test('unknown floor and single floor remain inert', () => {
     c._down.onclick();
     assert.deepEqual(events, []);
 });
+
+for (const reason of ['remove', 'remount', 'replace']) {
+    test('a retained Level click is inert after ' + reason, () => {
+        const { c } = fixture();
+        const old = c._level.onclick;
+        const received = [];
+        c.set_indoor_level_action(({ level }) => received.push(level));
+        if (reason !== 'replace') c.onRemove();
+        if (reason !== 'remove') c.onAdd({});
+        c.setLevel(4);
+        old();
+        assert.deepEqual(received, []);
+        if (reason !== 'remove') {
+            c._level.onclick();
+            assert.deepEqual(received, [4]);
+        }
+    });
+}
+
+test('the live Level button observes the latest level and listener', () => {
+    const { c } = fixture();
+    const received = [];
+    c.set_indoor_level_action(({ level }) => received.push(['first', level]));
+    const invoke = c._level.onclick;
+    invoke();
+    c.setLevel(-2);
+    c.set_indoor_level_action(function ({ level }) {
+        assert.equal(this, c);
+        received.push(['second', level]);
+    });
+    invoke();
+    assert.deepEqual(received, [['first', 0], ['second', -2]]);
+});
+
+test('Level dispatch is single-shot during removal and preserves exceptions', () => {
+    const { c } = fixture();
+    const error = new Error('fixture');
+    const click = c._level.onclick;
+    let count = 0;
+    c.set_indoor_level_action(() => {
+        ++count;
+        c.onRemove();
+        throw error;
+    });
+    assert.throws(click, e => e === error);
+    assert.equal(count, 1);
+});

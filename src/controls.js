@@ -284,11 +284,11 @@ class LevelControl {
         this._down.type = "button";
         this._down.setAttribute("aria-label", "Down");
 
-        this._level.onclick = function() {
-            // console.log('TODO: select indoor floor and deep inside')
+        const levelButton = this._level;
+        levelButton.onclick = function() {
+            if (levelButton !== self._level) return;
             self.indoor_level_action({ level: self._level_number });
-
-        }
+        };
 
         const up = this._up;
         const down = this._down;
