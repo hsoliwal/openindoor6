@@ -134,6 +134,8 @@ class FpsHandler extends UIHandler {
         if (!this.map_.dragPan._touchPan._active || mapTouches.length < this.map_.dragPan._touchPan._minTouches) return;
         e.preventDefault();
         let touch_pan_move_ = this.map_.dragPan._touchPan._calculateTransform(e, points, mapTouches);
+        // MapLibre tracks the touches even when no pan delta is ready.
+        if (touch_pan_move_ === undefined) return;
 
         const sidePerPixelMoved = -0.0000001;
         const upbackPerPixelMoved = -0.0000005;
