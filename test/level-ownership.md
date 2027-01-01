@@ -22,3 +22,17 @@ Use setLevels for list updates so the button presentation refreshes. The guard
 cannot detect changes restored to identical state inside one callback. The
 separate map-feature selection path, asynchronous effects, malformed arrays
 and complete map integration require separate checks. No new runtime dependency.
+
+## Current-level button
+
+The center button has a separate indoor action. Save its click function, remove
+the control, mount again, select floor 4 and invoke the saved function. Before
+this patch the old click reached the current listener with floor 4. Clearing
+onclick during removal cannot revoke a function already held by another caller.
+
+Apply the two arrows' button identity check here as well. A live click still
+uses the latest action and floor, binds the control as the receiver and leaves
+thrown errors unchanged. A retained click stops before dispatch once the
+button is detached or superseded. The check takes one reference comparison.
+The tests use retained functions to exercise the boundary. They make no claim
+about the frequency of delayed events in a running map.
