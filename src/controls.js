@@ -233,8 +233,19 @@ class LevelControl {
         const index = this._levels.indexOf(this._level_number);
         const next = index + step;
         if (index < 0 || next < 0 || next >= this._levels.length) return;
-        this.change_level_action({ level: this._level_number }).before();
-        this.setLevel(this._levels[next]);
+        const levels = this._levels;
+        const origin = this._level_number;
+        const target = levels[next];
+        const container = this._container;
+        const action = this.change_level_action;
+        this.change_level_action({ level: origin }).before();
+
+        // A synchronous listener may have taken ownership of the selection.
+        if (container !== this._container || action !== this.change_level_action ||
+            levels !== this._levels || origin !== this._level_number ||
+            levels.indexOf(origin) !== index || next >= levels.length ||
+            levels[next] !== target) return;
+        this.setLevel(target);
         this.change_level_action({ level: this._level_number }).after();
     }
 
@@ -279,8 +290,14 @@ class LevelControl {
 
         }
 
-        this._up.onclick = () => this._moveLevel(1);
-        this._down.onclick = () => this._moveLevel(-1);
+        const up = this._up;
+        const down = this._down;
+        up.onclick = () => {
+            if (up === this._up) this._moveLevel(1);
+        };
+        down.onclick = () => {
+            if (down === this._down) this._moveLevel(-1);
+        };
         this._syncLevelButtons();
 
         this._container = document.createElement("div");
